@@ -1,0 +1,11 @@
+Cliente,Variável,Modelo,n,θ̂_MLE
+client10,Download (Mbps),Gamma,664,"k̂ = 1.301, β̂ = 0.005614"
+client10,Upload (Mbps),Gamma,664,"k̂ = 9.935, β̂ = 0.2660"
+client10,RTT download (ms),Normal,664,"μ̂ = 87.20, σ̂^2 = 10680"
+client10,RTT upload (ms),Normal,664,"μ̂ = 67.73, σ̂^2 = 8775"
+client10,Perda (%),Binomial,664,p̂ = 0.01478 (n_t = 1000)
+client13,Download (Mbps),Gamma,644,"k̂ = 348.8, β̂ = 0.5872"
+client13,Upload (Mbps),Gamma,644,"k̂ = 173.1, β̂ = 0.5874"
+client13,RTT download (ms),Normal,644,"μ̂ = 11.75, σ̂^2 = 31.94"
+client13,RTT upload (ms),Normal,644,"μ̂ = 12.99, σ̂^2 = 24.91"
+client13,Perda (%),Binomial,644,p̂ = 0.05336 (n_t = 1000)
