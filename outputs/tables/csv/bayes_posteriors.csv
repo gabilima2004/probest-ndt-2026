@@ -1,0 +1,11 @@
+Cliente,Variável,n_treino,Parâmetro fixo,Prior,Posterior
+client10,Download,465,k = 1.419,"Gamma(1.419, 100.0)","Gamma(661.4, 114725)"
+client10,Upload,465,k = 9.292,"Gamma(9.292, 100.0)","Gamma(4330, 17471)"
+client10,RTT download,465,σ^2 = 10866,"N(50.00, 10866)","N(87.72, 23.32)"
+client10,RTT upload,465,σ^2 = 8941,"N(50.00, 8941)","N(68.31, 19.19)"
+client10,Perda,465,n_t = 1000,"Beta(10.00, 990.0)","Beta(6140, 459860)"
+client13,Download,451,k = 307.4,"Gamma(307.4, 100.0)","Gamma(138941, 268048)"
+client13,Upload,451,k = 132.5,"Gamma(132.5, 100.0)","Gamma(59884, 132817)"
+client13,RTT download,451,σ^2 = 32.42,"N(50.00, 32.42)","N(11.79, 0.07172)"
+client13,RTT upload,451,σ^2 = 21.69,"N(50.00, 21.69)","N(13.04, 0.04799)"
+client13,Perda,451,n_t = 1000,"Beta(10.00, 990.0)","Beta(23990, 428010)"

@@ -1,0 +1,11 @@
+Cliente,Variável,Média prevista,Média do teste,Variância prevista,Variância do teste
+client10,Download (Mbps),246.6,197.4,42992,27250
+client10,Upload (Mbps),37.50,37.33,151.7,80.59
+client10,RTT download (ms),87.72,85.80,10889,10295
+client10,RTT upload (ms),68.31,66.28,8961,8425
+client10,Perda (pacotes/1000),13.18,18.52,13.03,1029
+client13,Download (Mbps),593.0,593.5,1147,469.1
+client13,Upload (Mbps),293.8,295.9,653.2,121.6
+client13,RTT download (ms),11.79,11.85,32.49,30.98
+client13,RTT upload (ms),13.04,13.05,21.74,32.59
+client13,Perda (pacotes/1000),53.08,53.82,50.37,154.6

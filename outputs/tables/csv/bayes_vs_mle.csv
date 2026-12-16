@@ -1,0 +1,11 @@
+Cliente,Variável,θ,θ̂_MLE,E[θ | treino],Diferença (%)
+client10,Download,β,0.00575750,0.00576486,0.13
+client10,Upload,β,0.248725,0.247833,-0.36
+client10,RTT download,μ,87.8042,87.7231,-0.092
+client10,RTT upload,μ,68.3520,68.3126,-0.058
+client10,Perda,p,0.0131828,0.0131760,-0.052
+client13,Download,β,0.517389,0.518343,0.18
+client13,Upload,β,0.450219,0.450878,0.15
+client13,RTT download,μ,11.7042,11.7889,0.72
+client13,RTT upload,μ,12.9598,13.0417,0.63
+client13,Perda,p,0.0531707,0.0530752,-0.18
