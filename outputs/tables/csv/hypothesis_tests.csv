@@ -1,0 +1,9 @@
+,client10 × client13 - Download (Mbps),client10 × client13 - RTT download (ms),server01 × server02 - Download (Mbps),server01 × server02 - RTT download (ms)
+n_A / n_B,664 / 644,664 / 644,536 / 574,536 / 574
+Ȳ_A,231.8,87.20,642.2,11.29
+Ȳ_B,593.9,11.75,637.1,11.42
+Ȳ,410.1,50.05,639.6,11.36
+Parâmetro comum,k̂ = 2.431,σ̂^2 = 5437,k̂ = 2.721,σ̂^2 = 5.844
+W_obs,682.2,342.3,0.04903,0.7815
+Valor-p,2.23e-150,2.00e-76,0.825,0.377
+Decisão,Rejeita H_0,Rejeita H_0,Não rejeita H_0,Não rejeita H_0
