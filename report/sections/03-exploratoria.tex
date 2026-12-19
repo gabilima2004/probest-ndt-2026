@@ -1,0 +1,165 @@
+\section{Análise exploratória de dados}
+\label{sec:eda}
+
+\subsection{Estatísticas calculadas e escolha dos quantis}
+
+Para cada variável, e separadamente para cada cliente e cada servidor, foram calculados o número de testes válidos, a média, a mediana, a variância amostral (com divisor $n-1$), o desvio padrão e dois quantis de cauda. A variância está na unidade da variável ao quadrado ($\text{Mbps}^2$, $\text{ms}^2$ ou $\%^2$), o que torna seus valores pouco intuitivos; o desvio padrão, na mesma unidade da variável, é mais fácil de comparar.
+
+Os quantis foram escolhidos de acordo com o lado em que cada variável representa desempenho ruim. Para o RTT e a perda, valores altos são o problema, então foram usados $q_{0,9}$ e $q_{0,99}$: em redes, a média esconde justamente os testes lentos que o usuário percebe, e por isso acordos de nível de serviço costumam ser escritos em termos de percentis altos da latência (p90, p99). Para o throughput a lógica se inverte, e o que interessa é a cauda esquerda: $q_{0,01}$ e $q_{0,1}$ indicam a vazão abaixo da qual caem os piores \SI{1}{\percent} e \SI{10}{\percent} dos testes. Quantis mais extremos, como $q_{0,999}$, não foram usados porque, com cerca de 500 testes por cliente, seriam estimados a partir de uma ou duas observações.
+
+\subsection{Comparação entre clientes}
+
+As Tabelas~\ref{tab:eda-download-cliente} a~\ref{tab:eda-perda-cliente} resumem as cinco variáveis por cliente (a coluna ``Cliente'' traz apenas o número do cliente). A Figura~\ref{fig:heatmaps}, que mostra a mediana de cada par cliente-servidor, ajuda a interpretar as diferenças.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{eda_median_heatmaps}
+  \caption{Mediana do RTT de download (esquerda) e do throughput de download (direita) para cada par cliente (C) e servidor (S).}
+  \label{fig:heatmaps}
+\end{figure}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Throughput de download (Mbps) por cliente.}
+  \label{tab:eda-download-cliente}
+  \tabela{eda_download_mbps_client}
+\end{table}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Throughput de upload (Mbps) por cliente.}
+  \label{tab:eda-upload-cliente}
+  \tabela{eda_upload_mbps_client}
+\end{table}
+
+\begin{table}[H]
+  \centering\small
+  \caption{RTT de download (ms) por cliente.}
+  \label{tab:eda-rttdown-cliente}
+  \tabela{eda_rtt_download_ms_client}
+\end{table}
+
+\begin{table}[H]
+  \centering\small
+  \caption{RTT de upload (ms) por cliente.}
+  \label{tab:eda-rttup-cliente}
+  \tabela{eda_rtt_upload_ms_client}
+\end{table}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Perda de pacotes (\%) por cliente.}
+  \label{tab:eda-perda-cliente}
+  \tabela{eda_loss_percent_client}
+\end{table}
+
+No throughput de download, os clientes se dividem em perfis bem definidos. Os clientes 01, 02, 03, 04, 06, 07 e 09 têm mediana entre 800 e 894 Mbps, mas média bem menor (entre 584 e 650 Mbps) e desvio padrão em torno de 330 Mbps. A Figura~\ref{fig:heatmaps} ajuda a explicar a diferença entre média e mediana: esses clientes recebem cerca de 900 Mbps dos servidores 01, 02, 03 e 07 e apenas cerca de 170 Mbps dos servidores 04, 05 e 06. Os clientes 05 e 08 formam um segundo grupo, com mediana próxima de 100 Mbps (107 e 96,4 Mbps), mas ambos registram máximos acima de 900 Mbps. As medianas, portanto, não permitem inferir a velocidade contratada. Os demais têm padrões próprios: o cliente 13 tem mediana de 596 Mbps e desvio padrão de apenas 22 Mbps, com $q_{0,01} = 581{,}6$ Mbps, ou seja, quase o mesmo resultado em qualquer teste; o cliente 10 tem a terceira menor mediana (221 Mbps) e o pior $q_{0,01}$ da tabela, 12 Mbps.
+
+O upload repete boa parte desse quadro, com valores mais baixos. Destacam-se o cliente 10, com média de 37 Mbps e $q_{0,01}$ de 6,3 Mbps, o cliente 12, com média de 92 Mbps (muito abaixo dos 465 Mbps que ele obtém no download), e o cliente 09, cuja mediana de 190 Mbps convive com um $q_{0,01}$ de apenas 1,75 Mbps, o pior da tabela. O cliente 13 volta a ser o mais estável, com 295 Mbps de média e desvio padrão de 16,6 Mbps.
+
+No RTT, a diferença entre média e mediana é ainda maior. Em 11 dos 13 clientes, a média do RTT de download é de 3 a 6 vezes a mediana. Em nove deles, o $q_{0,9}$ fica perto de 120 ms. Nos clientes 10 e 12, chega a 230 ms. Esses valores são próximos dos RTTs típicos dos testes com os servidores 04 a 06. Já nos clientes 11 e 13, a média e a mediana são próximas e o $q_{0,99}$ fica em torno de 21 ms. Nesses dois clientes, o RTT mediano é baixo para todos os servidores (Figura~\ref{fig:heatmaps}).
+
+A perda de pacotes tem mediana abaixo de \SI{0.1}{\percent} em 8 dos 13 clientes, mas $q_{0,99}$ entre \SI{6}{\percent} e \SI{11}{\percent} na maioria deles, o que confirma a hipótese de episódios raros de perda alta. Os clientes 05 e 08 têm perda alta de forma persistente (medianas de \SI{8.3}{\percent} e \SI{3.3}{\percent}). O cliente 13 tem um comportamento diferente de todos: perda média de \SI{5.3}{\percent} com variância de apenas 1,47, isto é, uma perda persistente entre \SI{3}{\percent} e \SI{7.5}{\percent} em quase todos os testes. No extremo oposto, o cliente 12 praticamente não perde pacotes ($q_{0,99} = \SI{0.28}{\percent}$).
+
+\subsection{Comparação entre servidores}
+
+As Tabelas~\ref{tab:eda-download-servidor} a~\ref{tab:eda-perda-servidor} trazem as mesmas estatísticas por servidor.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Throughput de download (Mbps) por servidor.}
+  \label{tab:eda-download-servidor}
+  \tabela{eda_download_mbps_server}
+\end{table}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Throughput de upload (Mbps) por servidor.}
+  \label{tab:eda-upload-servidor}
+  \tabela{eda_upload_mbps_server}
+\end{table}
+
+\begin{table}[H]
+  \centering\small
+  \caption{RTT de download (ms) por servidor.}
+  \label{tab:eda-rttdown-servidor}
+  \tabela{eda_rtt_download_ms_server}
+\end{table}
+
+\begin{table}[H]
+  \centering\small
+  \caption{RTT de upload (ms) por servidor.}
+  \label{tab:eda-rttup-servidor}
+  \tabela{eda_rtt_upload_ms_server}
+\end{table}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Perda de pacotes (\%) por servidor.}
+  \label{tab:eda-perda-servidor}
+  \tabela{eda_loss_percent_server}
+\end{table}
+
+Os servidores formam três grupos. Os servidores 01, 02 e 03 são praticamente indistinguíveis entre si: RTT de download com mediana de 11 ms e $q_{0,99}$ abaixo de 19 ms, throughput de download com mediana em torno de 765 Mbps. Os servidores 04, 05 e 06 também se parecem muito entre si, mas em outro patamar: RTT mediano de cerca de 118,5 ms, $q_{0,9}$ acima de 220 ms (os testes dos clientes 10 e 12) e throughput mediano de cerca de 169 Mbps, 4,5 vezes menor que o do primeiro grupo. A associação entre RTT maior e vazão menor é compatível com a hipótese inicial. A perda nesses servidores tem mediana zero, mas variância e $q_{0,99}$ (de 19 a \SI{20}{\percent}) bem maiores que no primeiro grupo; ou seja, a perda é menos frequente, mas, quando acontece, é mais intensa.
+
+O servidor 07, que recebe metade dos testes, fica entre os dois grupos nas médias, por um motivo que não é óbvio. Seu RTT de upload é o menor de todos (mediana de 5,4 ms, $q_{0,99}$ de 19,7 ms), enquanto o RTT de download tem $q_{0,9}$ de 117 ms. Investigando por cliente, cerca de \SIrange{15}{20}{\percent} dos testes com o servidor 07 têm RTT de download semelhante ao dos servidores 04 a 06 (cerca de 115 ms, ou 220 ms para os clientes 10 e 12), sem que o RTT de upload do mesmo teste acompanhe. Os clientes 11 e 13 não apresentam esse efeito. Os dados não permitem identificar a causa, mas o padrão é compatível com o rótulo ``server07'' representar mais de uma máquina ou rota.
+
+As tabelas e os mapas de calor mostram que o desempenho varia entre clientes e, para um mesmo cliente, também entre servidores.
+
+\subsection{Seleção dos clientes}
+
+Para as análises gráficas e a modelagem, foram escolhidos os clientes 10 e 13, que representam os dois extremos observados acima.
+
+No cliente 13, o RTT mediano varia pouco entre servidores, o throughput se concentra perto de 596 Mbps no download e 299 Mbps no upload e a perda é relativamente estável. É o cenário em que um modelo paramétrico simples tem mais chance de funcionar.
+
+O cliente 10 apresenta dois grupos de RTT de download, um em torno de 14 ms e outro perto de 225 ms. Também tem o menor $q_{0,01}$ de throughput de download (12,04 Mbps). A perda mediana é próxima de zero, mas o percentil 99 chega a \SI{10.89}{\percent} e o máximo a \SI{19.29}{\percent}. O contraste com o cliente 13 permite avaliar como os modelos se ajustam a dados com diferentes graus de heterogeneidade.
+
+\subsection{Análise gráfica}
+
+A Figura~\ref{fig:histogramas} mostra os histogramas das cinco variáveis para os dois clientes. Para que poucos testes extremos não comprimam todo o restante em uma ou duas barras, os histogramas exibem o intervalo entre os quantis 0,005 e 0,995 de cada amostra, e cada painel informa quantas observações ficaram de fora; os boxplots da Figura~\ref{fig:boxplots} mostram a amostra completa.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth]{eda_histograms}
+  \caption{Histogramas das cinco variáveis para os clientes 10 (esquerda) e 13 (direita).}
+  \label{fig:histogramas}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{eda_boxplots}
+  \caption{Boxplots das cinco variáveis para os clientes 10 (C10) e 13 (C13).}
+  \label{fig:boxplots}
+\end{figure}
+
+Algumas observações relevantes sobre as distribuições:
+
+\begin{itemize}
+  \item o throughput de download do cliente 10 tem dois picos, um perto de 80 Mbps (testes de RTT alto e outros episódios de baixa vazão) e outro perto de 410 Mbps, e um máximo de 425 Mbps; o do cliente 13 está concentrado entre 590 e 600 Mbps, com assimetria à esquerda e alguns poucos testes muito abaixo disso (o boxplot mostra testes de 133 e 305 Mbps);
+  \item o throughput de upload do cliente 10 também é assimétrico à esquerda, acumulado perto do teto de cerca de 46 Mbps, o contrário da assimetria à direita esperada na hipótese inicial;
+  \item o RTT de download do cliente 10 é claramente bimodal, com um grupo entre 5 e 25 ms e outro acima de 215 ms, e nenhum teste entre 25 e 200 ms; o do cliente 13 concentra-se entre 7 e 20 ms, com valores isolados de até 117 ms, com os ``degraus'' causados pela resolução de 1 ms do RTT de download;
+  \item a perda registrada no CSV é exatamente zero em 219 dos 664 testes do cliente 10 (\SI{32.98}{\percent}), com uma cauda à direita que chega a \SI{19.29}{\percent}; a do cliente 13 é aproximadamente simétrica em torno de \SI{5.3}{\percent}.
+\end{itemize}
+
+Para o gráfico de dispersão, escolheu-se o par RTT de download $\times$ throughput de download, para examinar como a vazão varia com a latência. A Figura~\ref{fig:scatter} separa os testes por grupo de servidor.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{eda_scatter_rtt_throughput}
+  \caption{RTT de download (escala logarítmica) contra throughput de download, com os testes separados entre os servidores 04 a 06 e os demais.}
+  \label{fig:scatter}
+\end{figure}
+
+No cliente 10, todos os testes com os servidores 04 a 06 tiveram RTT acima de 200 ms e throughput abaixo de 100 Mbps. O servidor 07 também registrou 69 testes com RTT acima de 200 ms. Em RTTs baixos, há tanto medições próximas de 410 Mbps quanto valores abaixo de 200 Mbps. Assim, o RTT sozinho não explica toda a variação da vazão. No cliente 13, os pontos dos dois grupos de servidores se sobrepõem.
+
+\subsection{Modelos paramétricos candidatos}
+
+Com base nos gráficos e nas sugestões do enunciado, os modelos candidatos são:
+
+\begin{itemize}
+  \item throughput de download e de upload: distribuição Gamma, porque a variável é estritamente positiva e, na maior parte dos clientes, assimétrica; o parâmetro de forma $k$ permite ir de uma forma próxima da exponencial ($k$ pequeno) até uma forma quase simétrica e concentrada ($k$ grande), o que cobre, em princípio, os dois clientes;
+  \item RTT de download e de upload: distribuição Normal, como sugerido no enunciado; para o cliente 13, a distribuição é unimodal e concentrada, e a Normal é uma aproximação razoável; para o cliente 10, já se sabe que nenhuma distribuição unimodal descreverá bem a forma;
+  \item perda de pacotes: distribuição Binomial, convertendo a fração de perda em número de pacotes perdidos em $n_t = 1000$ pacotes por teste.
+\end{itemize}
+
+Para o cliente 10, os histogramas sugerem uma mistura de dois regimes de latência, e um modelo de mistura ou um modelo separado por grupo de servidor seria mais adequado. Optou-se por manter as famílias acima para os dois clientes e usar os diagnósticos das próximas seções para medir o quanto o ajuste piora quando a hipótese de uma única população é violada.

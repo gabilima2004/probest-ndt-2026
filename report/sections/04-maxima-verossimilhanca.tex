@@ -1,0 +1,99 @@
+\section{Máxima verossimilhança}
+\label{sec:mle}
+
+\subsection{Estimadores}
+
+Em todos os casos, as observações $x_1, \dots, x_n$ de um cliente são tratadas como IID, e o estimador de máxima verossimilhança $\hat\theta_{\mathrm{MLE}}$ é o valor que maximiza a log-verossimilhança $\ell(\theta) = \sum_i \log f(x_i \mid \theta)$.
+
+\paragraph{Normal (RTT).} Para $r_i \sim \mathcal{N}(\mu, \sigma^2)$,
+\begin{equation}
+  \ell(\mu, \sigma^2) = -\frac{n}{2}\log(2\pi\sigma^2) - \frac{1}{2\sigma^2}\sum_{i=1}^{n}(r_i - \mu)^2 .
+\end{equation}
+Igualando a zero as derivadas em relação a $\mu$ e a $\sigma^2$, obtêm-se a média amostral e a variância com divisor $n$:
+\begin{equation}
+  \hat\mu_{\mathrm{MLE}} = \bar r = \frac{1}{n}\sum_{i=1}^{n} r_i,
+  \qquad
+  \hat\sigma^2_{\mathrm{MLE}} = \frac{1}{n}\sum_{i=1}^{n}(r_i - \bar r)^2 .
+\end{equation}
+
+\paragraph{Gamma (throughput).} Na parametrização forma-taxa usada no enunciado, $f(y \mid k, \beta) = \beta^k y^{k-1} e^{-\beta y} / \Gamma(k)$, e
+\begin{equation}
+  \ell(k, \beta) = nk\log\beta - n\log\Gamma(k) + (k-1)\sum_{i=1}^{n}\log y_i - \beta\sum_{i=1}^{n} y_i .
+\end{equation}
+A derivada em $\beta$ dá $nk/\beta - \sum_i y_i = 0$, ou seja, $\hat\beta = k/\bar y$ para qualquer $k$. Substituindo na derivada em $k$, que é $n\log\beta - n\psi(k) + \sum_i \log y_i$ (com $\psi$ a função digama), chega-se à equação
+\begin{equation}
+  \label{eq:gamma-shape}
+  \log\hat k - \psi(\hat k) = \log\bar y - \overline{\log y},
+  \qquad
+  \hat\beta_{\mathrm{MLE}} = \frac{\hat k}{\bar y},
+\end{equation}
+em que $\overline{\log y}$ é a média dos logaritmos. Para amostras não constantes, o lado direito é positivo (desigualdade de Jensen), e o lado esquerdo decresce de $+\infty$ a 0 conforme $k$ vai de 0 a $+\infty$, então a solução existe e é única, embora não tenha forma fechada. No código, ela é encontrada pelo método de Brent sobre $\log k$.
+
+\paragraph{Binomial (perda).} Com $n_t = 1000$ pacotes por teste, a perda em percentual $\ell_t$ vira a contagem $x_t = \mathrm{round}(n_t\,\ell_t / 100)$, e
+\begin{equation}
+  \ell(p) = \sum_{t=1}^{n}\left[x_t\log p + (n_t - x_t)\log(1-p)\right] + \text{constante}
+  \quad\Longrightarrow\quad
+  \hat p_{\mathrm{MLE}} = \frac{\sum_t x_t}{\sum_t n_t} = \frac{x_{\mathrm{tot}}}{n_{\mathrm{tot}}} .
+\end{equation}
+
+\subsection{Estimativas}
+
+A Tabela~\ref{tab:mle} apresenta as estimativas calculadas com todos os testes válidos de cada cliente.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Estimativas de máxima verossimilhança para os clientes 10 e 13 (throughput em Mbps, RTT em ms).}
+  \label{tab:mle}
+  \tabela{mle_estimates}
+\end{table}
+
+Os valores de $\hat k$ resumem bem a diferença entre os clientes. No download do cliente 10, $\hat k = 1{,}30$ indica uma distribuição próxima da exponencial, com coeficiente de variação $1/\sqrt{\hat k} \approx 0{,}88$; no cliente 13, $\hat k = 349$ corresponde a um coeficiente de variação de \SI{5.4}{\percent}. A média implícita $\hat k / \hat\beta$ coincide com a média amostral, como mostra a Equação~\eqref{eq:gamma-shape}.
+
+\subsection{Avaliação do ajuste}
+
+As Figuras~\ref{fig:mle-download} a~\ref{fig:mle-perda} mostram, para cada variável, o histograma dos dados com a densidade (ou massa de probabilidade) do modelo ajustado e o QQ plot dos quantis observados contra os quantis teóricos do modelo. No QQ plot, os quantis teóricos são calculados nas posições $(i - 0{,}5)/n$, e um bom ajuste aparece como pontos sobre a reta tracejada.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{mle_download_mbps}
+  \caption{Throughput de download: dados e Gamma ajustada (esquerda) e QQ plot (direita).}
+  \label{fig:mle-download}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{mle_upload_mbps}
+  \caption{Throughput de upload: dados e Gamma ajustada (esquerda) e QQ plot (direita).}
+  \label{fig:mle-upload}
+\end{figure}
+
+No throughput, a Gamma não se ajusta bem a nenhum dos dois clientes, por motivos diferentes. Para o cliente 10, com $\hat k = 1{,}30$, o modelo concentra densidade perto de zero e espalha o restante por uma cauda longa, enquanto os dados têm dois picos e um teto em 425 Mbps. O QQ plot mostra isso: os quantis observados param em cerca de 420 Mbps, enquanto os teóricos seguem até mais de \num{1200} Mbps. O upload do cliente 10 tem o problema oposto ao que a Gamma consegue representar: a distribuição é assimétrica à esquerda, acumulada no teto, e a Gamma é sempre assimétrica à direita.
+
+O caso do cliente 13 é menos óbvio. O desvio padrão do modelo ajustado, $\bar y/\sqrt{\hat k} \approx 31{,}8$ Mbps, é maior que o da amostra (22 Mbps) e muito maior que a dispersão da massa central, já que metade dos testes está entre 593,6 e 597,7 Mbps. A razão está na Equação~\eqref{eq:gamma-shape}: $\hat k$ depende de $\overline{\log y}$, e o logaritmo dá muito peso a valores pequenos. Os 4 testes abaixo de 550 Mbps (133, 305, 535 e 536 Mbps) bastam para derrubar $\hat k$; sem eles, a estimativa passaria de 349 para cerca de \num{28000}. O QQ plot mostra uma faixa quase horizontal: os dados variam muito menos que o modelo no centro e muito mais na cauda esquerda.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{mle_rtt_download_ms}
+  \caption{RTT de download: dados e Normal ajustada (esquerda) e QQ plot (direita).}
+  \label{fig:mle-rttdown}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{mle_rtt_upload_ms}
+  \caption{RTT de upload: dados e Normal ajustada (esquerda) e QQ plot (direita).}
+  \label{fig:mle-rttup}
+\end{figure}
+
+No RTT, a Normal do cliente 10, com $\hat\mu = 87{,}2$ ms e $\hat\sigma = 103$ ms, coloca sua maior densidade justamente no intervalo entre 25 e 200 ms, onde não há nenhum teste, e atribui probabilidade $\Phi(-87{,}2/103{,}3) \approx 0{,}20$ a RTTs negativos, que são fisicamente impossíveis. O QQ plot em forma de degrau mostra as duas populações. Para o cliente 13, a Normal acerta o centro da distribuição, e no QQ plot os pontos centrais acompanham a reta (com os degraus da resolução de 1 ms), mas os extremos se afastam dela. Na cauda esquerda, os quantis observados param em cerca de 7 ms, enquanto os teóricos chegam a valores negativos, já que o RTT não pode ficar abaixo do tempo de propagação até o servidor. Na cauda direita, dois testes, de 80 e 117 ms, ficam muito acima do que a Normal prevê.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{mle_loss_percent}
+  \caption{Perda de pacotes, em pacotes perdidos a cada 1000: dados e Binomial ajustada (esquerda) e QQ plot (direita).}
+  \label{fig:mle-perda}
+\end{figure}
+
+Na perda, a Binomial expõe um problema de sobredispersão. Sob o modelo, a variância das contagens é $n_t\hat p(1-\hat p)$, que vale 14,6 para o cliente 10 e 50,5 para o cliente 13; as variâncias amostrais são 829 e 147, isto é, 57 e 2,9 vezes maiores. Para o cliente 10, a discrepância é extrema: após a conversão para 1000 pacotes, 408 dos 664 testes (\SI{61.45}{\percent}) têm contagem zero, porque o arredondamento inclui nessa categoria medições de perda positiva muito pequena. Já a Binomial$(1000;\ 0{,}0148)$ atribui a uma perda zero probabilidade $(1-\hat p)^{1000} \approx \num{3.4e-7}$. O modelo supõe que todos os testes compartilham a mesma probabilidade de perda $p$, e a dispersão observada sugere que essa probabilidade varia entre testes. Para o cliente 13, a perda é mais regular, o histograma tem a forma de sino esperada e o centro coincide, mas a distribuição observada é mais larga que a Binomial, e o QQ plot tem a forma de S típica desse caso.
+
+Em resumo, os modelos funcionam razoavelmente para o cliente 13, com exceção da sensibilidade de $\hat k$ a poucos testes atípicos, e falham para o cliente 10, cujos dados apresentam dois regimes de latência.

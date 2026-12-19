@@ -1,0 +1,34 @@
+\section{Descrição do dataset}
+\label{sec:dataset}
+
+O arquivo fornecido (\texttt{ndt\_tests\_corrigido.csv}) é um subconjunto das medições públicas do M-Lab, com \num{7087} testes NDT realizados entre 1 e 30 de agosto de 2025 (horário UTC) por 13 clientes contra 7 servidores. Cada linha é um teste e traz, além do instante de coleta e da identificação do par cliente-servidor, as cinco variáveis da Tabela~\ref{tab:variaveis}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Variáveis do dataset e unidades usadas no relatório.}
+  \label{tab:variaveis}
+  \begin{tabular}{llll}
+    \toprule
+    Coluna original & Variável & Unidade original & Unidade usada \\
+    \midrule
+    \texttt{download\_throughput\_bps} & Throughput de download & bit/s & Mbps ($10^6$ bit/s) \\
+    \texttt{upload\_throughput\_bps} & Throughput de upload & bit/s & Mbps \\
+    \texttt{rtt\_download\_sec} & RTT de download & s & ms \\
+    \texttt{rtt\_upload\_sec} & RTT de upload & s & ms \\
+    \texttt{packet\_loss\_percent} & Perda de pacotes & \% & \% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A conversão para Mbps e milissegundos foi feita apenas para deixar os números legíveis; ela não altera nenhuma conclusão, mas muda a escala de alguns parâmetros (a taxa $\beta$ da Gamma, por exemplo, fica em $\text{Mbps}^{-1}$).
+
+Os testes não estão igualmente distribuídos. Antes da exclusão de valores inválidos, cada cliente tem entre 461 e 664 testes. Os servidores 01 a 06 recebem entre 536 e 579 testes cada, enquanto o servidor 07 concentra \num{3746} (\SI{52.9}{\percent} do total). Todo cliente testou contra todos os servidores.
+
+\subsection*{Pré-processamento}
+
+O arquivo não tem linhas duplicadas nem campos vazios, mas contém valores negativos. Interpretamos esses valores como indicadores de medições incompletas: \num{-1} no throughput e na perda, e \SI{-0.001}{s} ou \num{-1} no RTT. Há 5 testes com o download inválido (throughput, RTT de download e perda negativos ao mesmo tempo) e 2 testes com o upload inválido. Optou-se por marcar como ausentes apenas as células inválidas, e não descartar a linha inteira, porque uma falha no upload não compromete o download medido no mesmo teste. Cada análise usa, portanto, todos os valores válidos da variável em questão.
+
+Além disso, as linhas do arquivo não estão em ordem cronológica, e por isso os dados são ordenados pelo instante do teste logo na leitura. Essa ordem é usada na divisão entre treino e teste da Seção~\ref{sec:bayes}.
+
+Um detalhe que aparece nos histogramas mais adiante é a resolução do RTT: em \SI{42.5}{\percent} dos testes o RTT de download foi registrado em milissegundos inteiros (por exemplo, \SI{0.012}{s}), enquanto o RTT de upload quase sempre tem resolução de microssegundos. Isso produz ``degraus'' nas distribuições de RTT de download dos clientes com pouca variação.

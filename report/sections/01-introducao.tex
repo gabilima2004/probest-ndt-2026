@@ -1,0 +1,16 @@
+\section{Introdução}
+
+Este relatório apresenta o projeto da disciplina COE241 - Estatística e Modelos Probabilísticos, da UFRJ. O objetivo é aplicar estatística descritiva, estimação por máxima verossimilhança, inferência bayesiana e testes de hipótese a um conjunto de dados real: medições de desempenho de conexões de Internet coletadas pela plataforma M-Lab com a ferramenta NDT (\textit{Network Diagnostic Tool}).
+
+O trabalho segue a ordem do enunciado. A análise exploratória descreve as cinco variáveis medidas (throughput de download e de upload, RTT de download e de upload e perda de pacotes) para cada cliente e cada servidor; a partir dela, escolhem-se dois clientes para a análise detalhada e um modelo paramétrico candidato para cada variável. Os parâmetros desses modelos são então estimados por máxima verossimilhança, e o ajuste é avaliado com histogramas e QQ plots. A etapa seguinte refaz a estimação do ponto de vista bayesiano, com priors conjugadas, e usa a distribuição preditiva a posteriori para prever o último trecho do período de coleta. Por fim, a segunda parte do projeto compara dois clientes, e também dois servidores, por meio de testes de razão de verossimilhança.
+
+Antes de olhar os dados, algumas hipóteses parecem razoáveis e orientaram a análise:
+
+\begin{itemize}
+  \item o desempenho deve variar tanto entre clientes quanto entre servidores, com menor vazão em conexões de maior RTT;
+  \item o throughput deve ser positivo, assimétrico e limitado pela capacidade da conexão;
+  \item o RTT deve ficar concentrado perto de um valor mínimo (o tempo de propagação até o servidor), com uma cauda à direita causada por filas nos roteadores;
+  \item a perda de pacotes deve ser quase sempre próxima de zero, com episódios esporádicos de perda alta.
+\end{itemize}
+
+Todo o processamento foi feito em Python. O código está organizado como um pacote que gera automaticamente as figuras e as tabelas de resultados deste relatório a partir do arquivo de dados; a Seção~\ref{sec:codigo} descreve essa organização.
