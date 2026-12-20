@@ -2,7 +2,7 @@
 
 Course project for COE241 (Statistics and Probabilistic Models, UFRJ). The
 code analyses 7 087 Internet performance tests (M-Lab NDT, August 2025, 13
-clients × 7 servers) and produces every figure and table of the report in
+clients × 7 servers) and produces the statistical figures and tables used in the report in
 `report/`:
 
 1. **Exploratory analysis**: descriptive statistics per client and server,
@@ -37,8 +37,10 @@ cd report
 pdflatex main.tex && pdflatex main.tex
 ```
 
-`report/` reads figures and tables straight from `outputs/`, so rerunning the
-analysis and recompiling is enough to refresh every number in the PDF.
+The report imports the generated figures and tables from `outputs/`. Its text
+also includes complementary checks on the dataset, such as the Gamma shape
+sensitivity check and the time-window comparison for client 10. Numbers in the
+narrative are entered manually and must be checked separately if the data change.
 
 ## Layout
 
@@ -70,7 +72,7 @@ outputs/                   generated files, one subfolder per format
     figures/png/           the same figures as PNG (200 dpi)
     tables/tex/            LaTeX tables used by the report
     tables/csv/            the same tables as plain CSV (decimal point, no LaTeX markup)
-    results.json           every number quoted in the report
+    results.json           main statistical results
 report/                    LaTeX source of the report
 ```
 
@@ -88,9 +90,13 @@ report/                    LaTeX source of the report
 - **Invalid readings.** Negative values flag a test direction that did not
   complete. Only those cells become missing; the rest of the row is kept.
 - **Priors as pseudo-observations.** Each prior is equivalent to `n0` imaginary
-  tests averaging a generic guess (50 ms, 100 Mbps, 1 %). The posterior mean of
-  the variable then becomes `(n0·guess + n·mean) / (n0 + n)` in all three
-  models, which makes the effect of the prior easy to reason about.
+  tests with a reference value `m0` (50 ms, 100 Mbps, 1 %). The weighted mean
+  `(n0·m0 + n·sample_mean) / (n0 + n)` gives the posterior mean of μ for
+  Normal RTT and of p for Beta-Binomial loss (using equivalent loss fractions).
+  For Gamma throughput, the same expression gives the implied mean obtained
+  by substituting the posterior mean rate, `k / E[β | data] = k·bn / an`.
+  The posterior predictive mean instead integrates over β and equals
+  `k·bn / (an − 1)` for `an > 1`, with posterior shape `an` and rate `bn`.
 - **No test-set leakage.** The parameter each conjugate model treats as known
   (σ² or k) is estimated on the training set only.
 - **Common nuisance parameters in the LRTs** are estimated under H1 (each group

@@ -38,7 +38,6 @@ Distribution = Any
 # The number of observations left out is written on the panel.
 DISPLAY_QUANTILES = (0.005, 0.995)
 HISTOGRAM_BINS = 50
-MAX_INTEGER_BINS = 60
 
 
 class DecimalCommaFormatter(ticker.ScalarFormatter):
@@ -94,14 +93,14 @@ def _histogram(ax: Axes, values: np.ndarray, color: str, density: bool, integer:
     low, high = np.quantile(values, DISPLAY_QUANTILES)
     if integer:
         low, high = np.floor(low), np.ceil(high)
-        width = max(1.0, np.ceil((high - low + 1) / MAX_INTEGER_BINS))
-        edges = np.arange(low, high + width + 1, width) - 0.5
+        # Each bar represents the empirical probability of one packet count.
+        edges = np.arange(low, high + 2) - 0.5
     else:
         edges = np.linspace(low, high, HISTOGRAM_BINS + 1)
 
     inside = values[(values >= edges[0]) & (values <= edges[-1])]
     weights = np.full(len(inside), 1 / (len(values) * np.diff(edges)[0]) if density else 1.0)
-    ax.hist(inside, bins=edges, weights=weights, color=color, alpha=0.8, edgecolor="white", linewidth=0.3)
+    ax.hist(inside, bins=edges, weights=weights, color=color, alpha=0.8, edgecolor="white", linewidth=0.1 if integer else 0.3)
 
     left_out = len(values) - len(inside)
     if left_out:
@@ -241,6 +240,7 @@ def _plot_model_over_histogram(
     if discrete:
         support = np.arange(max(0, edges[0] + 0.5), edges[-1] + 0.5)
         ax.plot(support, model.pmf(support), color=MODEL_COLOR, linewidth=1.2)
+        ax.set_ylim(0, ax.get_ylim()[1] * 1.16)  # Leave space for the off-axis count.
     else:
         grid = np.linspace(edges[0], edges[-1], 600)
         ax.plot(grid, model.pdf(grid), color=MODEL_COLOR, linewidth=1.2)

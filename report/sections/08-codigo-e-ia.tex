@@ -3,35 +3,27 @@
 
 \subsection{Organização do código}
 
-O repositório com o código está disponível em: \url{https://github.com/galetti909/probest-ufrj-workspace/tree/main/claude-version}.
+O código desenvolvido para o projeto está disponível no repositório:
 
-O código foi escrito em Python, com NumPy, pandas, SciPy e Matplotlib, e organizado como um pacote (\texttt{ndt\_analysis}). O critério principal foi a legibilidade: cada módulo cuida de um assunto, e os estimadores foram implementados a partir das fórmulas fechadas deduzidas neste relatório, em vez de chamadas a otimizadores genéricos, para que o código possa ser conferido lado a lado com as equações. Os módulos estão agrupados em pastas de acordo com sua função:
+\url{https://github.com/gabilima2004/probest-ndt-2026}
+
+Implementamos as análises em Python com NumPy, pandas, SciPy e Matplotlib. O pacote \texttt{ndt\_analysis} reúne quatro componentes:
 
 \begin{itemize}
-  \item \texttt{core}: configuração e dados de entrada.
-  \begin{itemize}
-    \item \texttt{config}: caminhos, definição das cinco variáveis (coluna original, conversão de unidade, modelo, quantis de cauda e palpite da prior) e todas as escolhas discutidas no relatório, como os clientes selecionados, a proporção de treino e $n_t$;
-    \item \texttt{data}: leitura do CSV, conversão de unidades, tratamento dos valores sentinela, ordenação temporal, divisão cronológica entre treino e teste e conversão da perda em contagem de pacotes.
-  \end{itemize}
-  \item \texttt{stats}: os métodos estatísticos, sem escrita de arquivos.
-  \begin{itemize}
-    \item \texttt{descriptive}: estatísticas descritivas por cliente ou servidor e matrizes de medianas cliente $\times$ servidor;
-    \item \texttt{mle}: estimadores de máxima verossimilhança da Normal, da Gamma (com a equação de $k$ resolvida pelo método de Brent) e da Binomial;
-    \item \texttt{bayes}: os três modelos conjugados, cada um dividido em uma classe de prior, com o método \texttt{update} que incorpora os dados, e uma classe de posterior, que expõe os parâmetros, a média e a variância preditivas e a distribuição preditiva;
-    \item \texttt{hypothesis}: os dois testes de razão de verossimilhança e as estimativas do parâmetro comum ($k$ e $\sigma^2$) sob $H_1$;
-    \item \texttt{modeling}: a ligação entre uma variável e seu modelo (amostra modelada, ajuste e prior por pseudo-observações), para que as etapas da análise não precisem conhecer detalhes de cada família.
-  \end{itemize}
-  \item \texttt{output}: transformação dos resultados em material do relatório.
-  \begin{itemize}
-    \item \texttt{plotting}: construção das figuras;
-    \item \texttt{figures}: gravação de cada figura em PDF e PNG;
-    \item \texttt{latex}: escrita de cada tabela em LaTeX e em CSV.
-  \end{itemize}
-  \item \texttt{steps}: as quatro etapas da análise (exploratória, máxima verossimilhança, bayesiana e testes de hipótese), executadas em sequência por \texttt{python -m ndt\_analysis}.
+  \item \textbf{core:} configuração das análises, leitura, tratamento e organização dos dados.
+  \item \textbf{stats:} implementação das estatísticas descritivas, estimadores de máxima verossimilhança, modelos bayesianos e testes de hipótese.
+  \item \textbf{output:} geração e exportação dos gráficos, tabelas e resultados utilizados no relatório.
+  \item \textbf{steps:} organização e execução das etapas da análise estatística.
 \end{itemize}
 
-O código gera as figuras e tabelas de resultados e registra os principais valores numéricos em \texttt{outputs/results.json}. Os testes automatizados (\texttt{pytest}) conferem as fórmulas fechadas contra cálculos independentes: por exemplo, que a estatística do LRT é igual a $-2\log\Lambda$ calculada diretamente pelas log-verossimilhanças, que os momentos preditivos coincidem com os das distribuições do SciPy e que o estimador de $k$ concorda com o ajuste do SciPy.
+As análises podem ser executadas por meio do comando \texttt{python -m ndt\_analysis}, que gera as figuras e tabelas utilizadas no relatório e registra os resultados numéricos no arquivo \texttt{outputs/results.json}.
+
+Também foram desenvolvidos testes automatizados utilizando \texttt{pytest} para verificar a implementação das expressões matemáticas, incluindo os estimadores, os momentos das distribuições preditivas e as estatísticas dos testes de razão de verossimilhança.
 
 \subsection{Uso de ferramentas de IA}
 
-João Galetti utilizou o Claude Code na implementação das análises, na geração das figuras e tabelas e na redação inicial do relatório. Na revisão, usamos o Codex para conferir o atendimento ao enunciado, executar as análises e os testes automatizados, verificar valores diretamente no CSV e revisar a redação e a interpretação dos resultados.
+Durante o desenvolvimento do projeto, utilizamos ferramentas de inteligência artificial, como Claude e ChatGPT, incluindo os assistentes de programação Claude Code e Codex, para auxiliar na implementação do código, na elaboração e revisão do relatório e na conferência das expressões matemáticas e dos resultados estatísticos.
+
+Essas ferramentas também foram utilizadas como apoio na identificação de inconsistências, na organização das análises e na elaboração de testes para verificar a implementação dos modelos probabilísticos.
+
+As decisões metodológicas e as interpretações apresentadas no relatório foram discutidas e revisadas pelos integrantes do grupo, que também realizaram a conferência dos resultados e a revisão do conteúdo produzido com o auxílio dessas ferramentas.

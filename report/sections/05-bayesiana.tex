@@ -3,21 +3,27 @@
 
 \subsection{Divisão entre treino e teste}
 
-Para cada cliente e variável, os testes válidos foram ordenados no tempo e divididos em duas partes: os primeiros \SI{70}{\percent} formam o conjunto de treino, usado para calcular a posterior, e os \SI{30}{\percent} finais formam o conjunto de teste, que a distribuição preditiva tenta prever. A divisão cronológica, em vez de aleatória, reproduz a situação real de previsão: o modelo aprende com o passado e é avaliado no que veio depois. O treino começou em 1 de agosto para ambos os clientes. No cliente 10, os 465 testes de treino terminaram em 21 de agosto às 17h50 e o período de teste começou às 18h38 do mesmo dia. No cliente 13, os 451 testes de treino terminaram em 22 de agosto às 01h39 e o período de teste começou às 04h20. Os dois períodos de teste terminam em 30 de agosto (horários em UTC).
+Para avaliar previsões em observações futuras, reservamos para treino os primeiros 70\% das medições válidas de cada cliente, em ordem cronológica (Seção~\ref{sec:dataset}), e para teste os 30\% restantes.
 
-Os modelos do enunciado tratam um dos parâmetros da verossimilhança como conhecido: a variância $\sigma^2$ no RTT e a forma $k$ no throughput. Esses valores foram estimados com o mesmo estimador de máxima verossimilhança da Seção~\ref{sec:mle}, mas aplicado apenas ao conjunto de treino, para que nenhuma informação do período de teste entre na previsão. Pelo mesmo motivo, as estimativas MLE comparadas com as estimativas bayesianas na Seção~\ref{sec:mle-vs-bayes} também são as do treino.
+O treino compreendeu 465 observações do cliente 10 e 451 do cliente 13. Os períodos de teste começaram em 21 e 22 de agosto, respectivamente, e terminaram em 30 de agosto.
 
-\subsection{Escolha das priors}
+Nos modelos Normal-Normal e Gamma-Gamma, tratamos como conhecidos, respectivamente, a variância do RTT e o parâmetro de forma do throughput. Estimamos ambos por máxima verossimilhança (Seção~\ref{sec:mle}.1) exclusivamente no treino, evitando incorporar informações do teste às previsões. Para comparar as estimativas MLE e bayesianas, utilizamos a mesma amostra de treino.
 
-As três priors foram parametrizadas da mesma forma: como se, antes de ver os dados, já tivessem sido observados $n_0$ testes ``imaginários'' com média igual a um palpite $m_0$. Para o RTT e a fração de perda, a média posterior de $\mu$ ou $p$ é uma média ponderada entre o palpite e a média do treino. Para o throughput, a mesma expressão fornece a média implícita ao substituir a taxa $\beta$ pela sua média posterior:
+\subsection{Escolha das distribuições a priori}
+
+Escolhemos distribuições a priori conjugadas para obter distribuições a posteriori da mesma família. Parametrizamos cada prior por um valor de referência $m_0$ e um peso $n_0$, expresso em observações equivalentes.
+
+Adotamos como referências 50~ms para o RTT, 100~Mbps para o throughput e 1\% para a perda de pacotes. Como dispomos de centenas de medições de treino, atribuímos à prior o peso de uma única observação ($n_0 = 1$), de modo que os dados predominem na estimação.
+
+Com essa parametrização, a média posterior de $\mu$ para o RTT e a de $p$ para a fração de perda são médias ponderadas entre o valor de referência e a média amostral $\bar x$ das $n$ observações de treino:
 \begin{equation}
   \label{eq:media-ponderada}
   \text{média estimada} = \frac{n_0\, m_0 + n\,\bar x}{n_0 + n} .
 \end{equation}
 
-Usou-se $n_0 = 1$, de modo que a prior vale um único teste contra cerca de 450 testes reais, e é portanto fracamente informativa. Os palpites foram escolhidos como valores genéricos para uma conexão residencial de banda larga, e deliberadamente não foram tirados do dataset, para que os dados não fossem usados duas vezes: $m_0 = 50$ ms para o RTT, $m_0 = 100$ Mbps para o throughput e $m_0 = \SI{1}{\percent}$ para a perda. Como os palpites estão longe dos valores reais dos dois clientes, a Seção~\ref{sec:mle-vs-bayes} consegue mostrar com clareza o efeito da prior.
+Para o throughput, a Equação~\eqref{eq:media-ponderada} fornece a média implícita $k/\E[\beta\mid\mathbf y]$, obtida ao substituir a taxa pela sua média posterior. A média preditiva, por sua vez, integra $k/\beta$ sobre a distribuição a posteriori de $\beta$.
 
-\subsection{Modelos, posteriors e distribuições preditivas}
+\subsection{Modelos, distribuições a posteriori e preditivas}
 
 \paragraph{RTT: modelo Normal-Normal.} A verossimilhança é $r_i \mid \mu \sim \mathcal{N}(\mu, \sigma^2)$, com $\sigma^2 = \hat\sigma^2_{\mathrm{MLE}}$ do treino, e a prior é $\mu \sim \mathcal{N}(\mu_0, \tau_0^2)$ com $\mu_0 = m_0$ e $\tau_0^2 = \sigma^2 / n_0$. A posterior é $\mu \mid \mathbf r \sim \mathcal{N}(\mu_n, \tau_n^2)$, com
 \begin{equation}
@@ -42,7 +48,7 @@ A preditiva para um novo teste é $R_\novo \mid \mathbf r \sim \mathcal{N}(\mu_n
   \qquad
   \Var[\beta \mid \mathbf y] = \frac{a_n}{b_n^2} .
 \end{equation}
-Com essa prior, a média implícita do throughput, $k / \E[\beta \mid \mathbf y] = (n_0 m_0 + n\bar y)/(n_0 + n)$, segue exatamente a Equação~\eqref{eq:media-ponderada}. Essa média implícita, $kb_n/a_n$, difere da média preditiva $kb_n/(a_n-1)$, pois a predição integra $k/\beta$ sobre a posterior de $\beta$. A preditiva é a Beta prime de parâmetros $(k, a_n)$ escalada por $b_n$,
+A preditiva é a distribuição Beta-prime de parâmetros $(k,a_n)$ e escala $b_n$\footnote{A parametrização adotada para a distribuição Beta-prime segue a função densidade e os momentos apresentados nas Equações (23), (24) e (25) do enunciado, que correspondem à distribuição Beta-prime com parâmetros $(k, a_n)$ e fator de escala $b_n$.},
 \begin{equation}
   p(y_\novo \mid \mathbf y) = \frac{\Gamma(k + a_n)}{\Gamma(k)\,\Gamma(a_n)}\,\frac{1}{b_n}\left(\frac{y_\novo}{b_n}\right)^{k-1}\left(1 + \frac{y_\novo}{b_n}\right)^{-(k + a_n)},
   \qquad y_\novo > 0,
@@ -53,7 +59,7 @@ com
   \qquad
   \Var[Y_\novo \mid \mathbf y] = \frac{k\,(k + a_n - 1)\, b_n^2}{(a_n - 1)^2 (a_n - 2)} .
 \end{equation}
-As condições de existência $a_n > 1$ e $a_n > 2$ são satisfeitas com folga, já que $a_n$ é da ordem de centenas ou mais.
+A média existe para $a_n > 1$ e a variância para $a_n > 2$. Ambas as condições são satisfeitas nos ajustes.
 
 \paragraph{Perda: modelo Beta-Binomial.} A verossimilhança é $X_t \mid p \sim \mathrm{Binomial}(n_t, p)$, com $n_t = 1000$ pacotes por teste, e a prior é $p \sim \mathrm{Beta}(a_0, b_0)$ com $a_0 = n_0 n_t m_0$ e $b_0 = n_0 n_t (1 - m_0)$, o que dá $\mathrm{Beta}(10, 990)$: o equivalente a um teste de 1000 pacotes com 10 perdidos. Com $n$ testes no treino, $n_{\mathrm{tot}} = 1000\,n$ pacotes e $x_{\mathrm{tot}}$ pacotes perdidos, a posterior é
 \begin{equation}
@@ -77,27 +83,65 @@ com
   \Var[X_\novo \mid D] = n^\star\frac{a_n b_n (a_n + b_n + n^\star)}{(a_n + b_n)^2 (a_n + b_n + 1)} .
 \end{gather}
 
-A Tabela~\ref{tab:posteriors} reúne o parâmetro fixo, a prior e a posterior de cada caso. Nas linhas do RTT, a notação é $\mathcal{N}(\text{média},\ \text{variância})$; nas demais, Gamma e Beta aparecem com seus dois parâmetros, na ordem usada acima.
-
 \begin{table}[H]
   \centering\footnotesize
   \caption{Parâmetro fixo (estimado no treino), prior e posterior para cada cliente e variável.}
   \label{tab:posteriors}
+  \setlength{\tabcolsep}{3pt}
+  \let\tabularOriginal\tabular
+  \def\tabular#1{\tabularOriginal{@{}cccccc@{}}}
   \tabela{bayes_posteriors}
 \end{table}
 
-As posteriors são muito mais concentradas que as priors. No RTT do cliente 13, por exemplo, a variância de $\mu$ cai de 32,4 para $\tau_n^2 = 0{,}072$, ou seja, o desvio padrão de $\mu$ passa de 5,7 ms para 0,27 ms. Isso tem uma consequência direta na preditiva: como $\tau_n^2$ é muito menor que $\sigma^2$, a variância preditiva $\sigma^2 + \tau_n^2$ quase não difere de $\sigma^2$. Com mais de 450 testes no treino, quase toda a incerteza da previsão vem da variabilidade natural dos testes, e quase nada vem da incerteza sobre o parâmetro.
+A Tabela~\ref{tab:posteriors} reúne os parâmetros das distribuições a priori e a posteriori obtidos para cada variável e cliente. A incorporação dos dados de treino reduz a incerteza sobre os parâmetros estimados, como pode ser observado no RTT de download do cliente 13, em que a variância da distribuição da média $\mu$ passa de aproximadamente 32,4~ms$^2$ na prior para 0,072~ms$^2$ na posterior.
+
+No modelo Normal-Normal, essa redução faz com que a contribuição da incerteza sobre a média para a variância preditiva seja pequena em relação à variabilidade das observações. Assim, sob as hipóteses do modelo e considerando a variância da verossimilhança como fixa, a dispersão da distribuição preditiva é determinada principalmente pela variabilidade estimada das medições de RTT.
 
 \subsection{Previsão do período de teste}
 
-A Tabela~\ref{tab:preditiva} compara o valor esperado e a variância da preditiva com a média e a variância amostral dos dados de teste; a perda aparece em pacotes perdidos a cada 1000. A Figura~\ref{fig:preditiva} sobrepõe a densidade preditiva ao histograma dos dados de teste.
+Para avaliar a capacidade preditiva dos modelos, comparamos os valores esperados e as variâncias das distribuições preditivas a posteriori com as médias e variâncias amostrais das observações do conjunto de teste, conforme apresentado na Tabela~\ref{tab:preditiva}. A Figura~\ref{fig:preditiva} complementa essa avaliação ao comparar as distribuições preditivas com os histogramas das medições do período de teste.
+
+% Formatação local dos dados gerados, sem arredondamento.
+\ExplSyntaxOn
+\tl_new:N \l_bayes_fonte_tl
+\tl_new:N \l_bayes_titulos_tl
+\seq_new:N \l_bayes_colunas_seq
+\cs_new_protected:Npn \tabelaBayes #1#2
+  {
+    \file_get:nnN {../outputs/tables/tex/#1.tex} {} \l_bayes_fonte_tl
+    \regex_replace_all:nnN { \c{num} \cB. ([-0-9.]+) \cE. } { \1 } \l_bayes_fonte_tl
+    \tl_replace_once:Nnn \l_bayes_fonte_tl {Palpite} {Referência}
+    \exp_after:wN \bayes_ler:w \l_bayes_fonte_tl \q_stop {#2}
+  }
+\cs_new_protected:Npn \bayes_ler:w #1\toprule #2\\ #3\midrule #4\bottomrule #5\q_stop #6
+  {
+    \seq_set_split:Nnn \l_bayes_colunas_seq { & } {#2}
+    \tl_clear:N \l_bayes_titulos_tl
+    \seq_map_indexed_inline:Nn \l_bayes_colunas_seq
+      {
+        \int_compare:nNnT {##1} > {1} { \tl_put_right:Nn \l_bayes_titulos_tl { & } }
+        \tl_put_right:Nn \l_bayes_titulos_tl { {##2} }
+      }
+    \exp_args:NV \bayes_imprimir:nnn \l_bayes_titulos_tl {#4} {#6}
+  }
+\cs_new_protected:Npn \bayes_imprimir:nnn #1#2#3
+  {
+    \begin{tabular}{@{}cc#3@{}}
+      \toprule
+      #1 \\
+      \midrule
+      #2
+      \bottomrule
+    \end{tabular}
+  }
+\ExplSyntaxOff
 
 \begin{table}[H]
   \centering\footnotesize
   \caption{Média e variância previstas pela distribuição preditiva a posteriori ($\E[Y_\novo \mid \text{treino}]$ e $\Var[Y_\novo \mid \text{treino}]$) contra a média e a variância amostral dos dados de teste.}
   \label{tab:preditiva}
-  \setlength{\tabcolsep}{4.5pt}
-  \tabela{bayes_predictive}
+  \setlength{\tabcolsep}{3pt}
+  \tabelaBayes{bayes_predictive}{*{2}{S[table-format=3.2]} *{2}{S[table-format=5.2]}}
 \end{table}
 
 \begin{figure}[H]
@@ -107,33 +151,53 @@ A Tabela~\ref{tab:preditiva} compara o valor esperado e a variância da preditiv
   \label{fig:preditiva}
 \end{figure}
 
-Para o cliente 13, as médias são previstas com precisão: 593,0 contra 593,5 Mbps no download, 11,79 contra 11,85 ms no RTT de download e 53,1 contra 53,8 pacotes perdidos. Nas variâncias, o resultado é mais irregular. No RTT de download, a previsão (32,5) é boa; no RTT de upload, o teste foi mais variável que o treino (32,6 contra 21,7). No throughput, a preditiva superestima a variância (\num{1147} contra 469 no download), herança direta do $k$ pequeno discutido na Seção~\ref{sec:mle}: o modelo espalha a massa por uma faixa larga que os dados não ocupam, como se vê na Figura~\ref{fig:preditiva}. Na perda, a preditiva subestima a variância por um fator de 3, consequência da sobredispersão.
+\noindent\textbf{Throughput de download e upload}
 
-Para o cliente 10, os dois primeiros momentos do RTT são bem previstos (87,7 contra 85,8 ms e \num{10889} contra \num{10295} na variância do download), mas a Figura~\ref{fig:preditiva} mostra que isso não significa uma boa previsão: a densidade preditiva é uma curva quase plana entre 0 e 250 ms, enquanto os testes se concentram em dois grupos. O modelo Normal-Normal reproduz média e variância, mas não a forma da distribuição. O upload também é bem previsto na média (37,5 contra 37,3 Mbps).
+No cliente 10, a média preditiva do throughput de download é de 246,6~Mbps, enquanto a média observada no período de teste é de 197,4~Mbps. Além dessa diferença, a distribuição preditiva apresenta variância superior à observada, mantendo as limitações identificadas no ajuste da Gamma por máxima verossimilhança. No upload, as médias prevista e observada são próximas, embora a variância preditiva também seja superior à variância amostral dos dados de teste.
 
-O maior erro está no throughput de download do cliente 10: a preditiva espera 246,6 Mbps, e o período de teste teve média de 197,4 Mbps. A proporção de testes com os servidores 04 a 06 mudou pouco, de \SI{24.7}{\percent} no treino para \SI{24.1}{\percent} no teste. Nos demais servidores (01, 02, 03 e 07), a média caiu de 305,8 para 240,4 Mbps. Dividindo os 30 dias de agosto observados em janelas consecutivas de três dias, a partir do dia 1, a fração de testes abaixo de 200 Mbps nesse último grupo superou a metade em duas janelas: de 7 a 9 de agosto (26 de 47 testes) e de 28 a 30 de agosto (29 de 54). Nas demais, variou de \SI{11}{\percent} a \SI{42}{\percent}. A segunda janela de baixa vazão ficou inteiramente no período de teste. O modelo IID não incorpora a evolução temporal da vazão e, por isso, não antecipa esses episódios. Na perda do cliente 10, a preditiva também erra a média (13,2 contra 18,5 pacotes) e subestima a variância (13 contra \num{1029}), novamente pela sobredispersão.
+Para investigar a diferença entre as médias de download do cliente 10, analisamos a distribuição temporal das medições e a proporção de testes realizados com os diferentes grupos de servidores. A participação dos servidores 04 a 06 permaneceu próxima de 25\% nos conjuntos de treino e teste, enquanto a média de throughput das medições realizadas com os servidores 01, 02, 03 e 07 diminuiu de 305,8 para 240,4~Mbps. A análise em intervalos de três dias também identificou uma concentração de medições inferiores a 200~Mbps nos últimos dias do período de teste. Esses resultados indicam uma mudança no comportamento das medições ao longo do tempo, característica que não é incorporada pelo modelo, uma vez que as observações são tratadas como independentes e identicamente distribuídas.
+
+No cliente 13, as médias preditivas do throughput de download e upload apresentam valores próximos às médias observadas no conjunto de teste. Entretanto, as variâncias preditivas são superiores às variâncias amostrais, como pode ser observado no download, cuja variância prevista é de 1.147~Mbps$^2$, enquanto a variância observada é de 469,1~Mbps$^2$. Essa diferença é coerente com a dificuldade da distribuição Gamma em representar a concentração das medições, discutida na avaliação dos ajustes por máxima verossimilhança.
+
+\noindent\textbf{RTT de download e upload}
+
+No cliente 10, as médias e variâncias preditivas do RTT apresentam valores próximos aos observados no conjunto de teste. Entretanto, a Figura~\ref{fig:preditiva} mostra que a distribuição Normal preditiva não representa os dois grupos de latência identificados nos histogramas, demonstrando que a proximidade entre os momentos previstos e observados não implica necessariamente uma representação adequada da distribuição.
+
+Para o cliente 13, os momentos preditivos do RTT de download apresentam valores próximos aos observados no período de teste. No upload, embora as médias sejam próximas, a variância preditiva é inferior à variância amostral, indicando que o modelo subestima a dispersão das medições nessa variável.
+
+\noindent\textbf{Perda de pacotes}
+
+No cliente 10, a média preditiva é de 13,18 pacotes perdidos a cada 1.000, enquanto a média observada no conjunto de teste é de 18,52, considerando as contagens equivalentes utilizadas na modelagem. A diferença entre as variâncias é maior, uma vez que o modelo prevê uma variância de aproximadamente 13, enquanto a variância amostral é de 1.029.
+
+Para o cliente 13, a média preditiva apresenta valor próximo à média observada, mas a variância também é subestimada. Esses resultados são coerentes com a sobredispersão identificada na Seção~\ref{sec:mle}.3, indicando que a utilização da distribuição preditiva Beta-Binomial, sob a parametrização adotada, não elimina as limitações de dispersão observadas anteriormente.
 
 \subsection{Comparação entre as estimativas MLE e bayesianas}
 \label{sec:mle-vs-bayes}
 
-A Tabela~\ref{tab:mle-bayes} compara, para o parâmetro sobre o qual foi colocada a prior ($\mu$, $\beta$ ou $p$), a estimativa de máxima verossimilhança no treino com a média a posteriori $\E[\theta \mid \text{treino}]$.
+A Tabela~\ref{tab:mle-bayes} apresenta a comparação entre as estimativas de máxima verossimilhança e as médias das distribuições a posteriori dos parâmetros $\mu$, $\beta$ e $p$, utilizando o mesmo conjunto de treino em ambas as abordagens.
 
 \begin{table}[H]
   \centering\small
   \caption{Estimativa MLE e média a posteriori do parâmetro de cada modelo, ambas calculadas no conjunto de treino.}
   \label{tab:mle-bayes}
-  \tabela{bayes_vs_mle}
+  \setlength{\tabcolsep}{3pt}
+  \tabelaBayes{bayes_vs_mle}{c *{2}{S[table-format=2.8]} S[table-format=-1.3]}
 \end{table}
 
-As diferenças relativas ficam todas abaixo de \SI{0.75}{\percent}. É o que a Equação~\eqref{eq:media-ponderada} prevê: com $n_0 = 1$ e $n \approx 450$, a prior recebe peso $1/(n+1) \approx \SI{0.22}{\percent}$, e a média estimada na escala da variável se desloca nessa proporção da média do treino em direção ao palpite. A maior diferença, de \SI{0.72}{\percent}, aparece no RTT de download do cliente 13, justamente o caso em que o palpite (50 ms) está mais longe, em termos relativos, da média dos dados (11,7 ms). Para o RTT e a perda, quando o palpite está acima da média dos dados, a estimativa bayesiana fica acima do MLE, e vice-versa. No throughput, como o parâmetro é a taxa $\beta$, que é inversamente proporcional à média, um palpite de throughput abaixo da média dos dados aumenta $\beta$.
+Com $n_0 = 1$, as diferenças relativas são inferiores a 0,75\% em módulo. Esse resultado é coerente com o peso de uma observação equivalente diante de mais de 450 medições de treino.
 
-Para ver o efeito da prior de forma mais clara, a análise foi repetida com priors cada vez mais fortes, mantendo os mesmos palpites. A Tabela~\ref{tab:sensibilidade} mostra a média estimada pela Equação~\eqref{eq:media-ponderada}, na unidade de cada variável, para $n_0$ entre 1 e \num{1000}.
+A maior diferença relativa, de aproximadamente 0,72\%, ocorre na estimação da média do RTT de download do cliente 13. Nesse caso, o valor de referência a priori de 50~ms é superior à média observada no conjunto de treino, de aproximadamente 11,7~ms, deslocando a estimativa bayesiana em direção ao valor inicialmente adotado.
+
+Para avaliar a sensibilidade ao peso da prior, variamos $n_0$ mantendo os valores de referência. A Tabela~\ref{tab:sensibilidade} apresenta as estimativas na escala de cada variável, conforme a Equação~\eqref{eq:media-ponderada}.
 
 \begin{table}[H]
   \centering\footnotesize
-  \caption{Médias estimadas conforme o peso da prior ($n_0$ testes imaginários). Para o throughput, apresenta-se a média implícita $k/\E[\beta\mid\mathbf y]$.}
+  \caption{Médias estimadas conforme o peso da prior ($n_0$ observações equivalentes). Para o throughput, apresenta-se a média implícita $k/\E[\beta\mid\mathbf y]$.}
   \label{tab:sensibilidade}
-  \tabela{bayes_sensitivity}
+  \setlength{\tabcolsep}{3pt}
+  \tabelaBayes{bayes_sensitivity}{*{6}{S[table-format=3.3]}}
 \end{table}
 
-Com $n_0 = 10$, as estimativas ainda ficam a poucos por cento da média do treino. Com $n_0 = 100$, a prior já representa cerca de um quinto da informação total e desloca as estimativas de forma visível (o RTT do cliente 13 passa de 11,7 para 18,7 ms). Com $n_0 = 1000$, a prior pesa mais que os dados, e as estimativas ficam mais perto do palpite que da média observada: o throughput de download do cliente 13 cai de 594 para 254 Mbps. A conclusão prática é que, com centenas de testes por cliente, uma prior fracamente informativa torna a estimativa bayesiana praticamente igual à de máxima verossimilhança; a prior faria diferença para um cliente novo, com poucos testes, ou se houvesse informação externa confiável que justificasse um $n_0$ grande.
+À medida que $n_0$ aumenta, a informação a priori passa a exercer maior influência sobre as estimativas. Para o RTT de download do cliente 13, por exemplo, a média estimada passa de aproximadamente 11,8~ms, com $n_0 = 1$, para 18,7~ms, com $n_0 = 100$, e 38,1~ms, com $n_0 = 1000$, aproximando-se do valor de referência de 50~ms. Um comportamento semelhante é observado no throughput de download desse cliente, cuja média obtida a partir da taxa estimada diminui em direção ao valor de referência de 100~Mbps.
+
+Para um mesmo peso $n_0$, a influência do valor de referência seria maior em amostras menores. Por isso, a proximidade entre MLE e Bayes observada neste estudo depende tanto da prior escolhida quanto da quantidade de dados de treino.
